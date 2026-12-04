@@ -25,10 +25,13 @@ jest.mock("mqtt", () => ({
     },
 }));
 
+const mockCreateCSR = jest.fn((options: unknown, cb: (err: Error, obj: unknown) => void) =>
+    cb(null, { csr: "csr", clientKey: "key" }),
+);
 jest.mock("pem", () => ({
     __esModule: true,
     default: {
-        createCSR: (options: unknown, cb: (err: Error, obj: unknown) => void) => cb(null, { csr: "csr", clientKey: "key" }),
+        createCSR: (options: unknown, cb: (err: Error, obj: unknown) => void) => mockCreateCSR(options, cb),
     },
 }));
 
@@ -98,6 +101,10 @@ describe("DeviceService certificate renewal", () => {
         device.onModuleDestroy();
         jest.clearAllTimers();
         jest.useRealTimers();
+    });
+
+    it("requests a certificate for an RSA 3072 key", () => {
+        expect(mockCreateCSR).toHaveBeenCalledWith(expect.objectContaining({ keyBitsize: 3072 }), expect.any(Function));
     });
 
     it("pairs again when 80% of the certificate lifetime has elapsed", async () => {

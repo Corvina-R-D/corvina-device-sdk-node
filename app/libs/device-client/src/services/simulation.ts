@@ -73,6 +73,9 @@ export class BaseSimulator implements AbstractSimulator {
     static simulators = new Array<BaseSimulator>();
     static simulatorsByTagName: Map<string, BaseSimulator>;
 
+    /*! last values of tags that are not simulated (posted by the application), readable through $() */
+    static externalValues = new Map<string, any>();
+
     static inited = false;
     static sorted = false;
     static intervalID = null;
@@ -154,6 +157,9 @@ export class BaseSimulator implements AbstractSimulator {
     static $ = (source: BaseSimulator, tagName: string) => {
         const target: BaseSimulator = BaseSimulator.simulatorsByTagName.get(tagName);
         if (target == undefined) {
+            if (BaseSimulator.externalValues.has(tagName)) {
+                return BaseSimulator.externalValues.get(tagName);
+            }
             l.error(`Cannot resolve dependency ${tagName}`);
             return;
         }
@@ -753,10 +759,12 @@ export class AlarmSimulator extends BaseSimulator {
                     // _f is a function with parameters $ and $src and body props.f
                     props._f = new Function("$", "$src", props.f) as () => any;
                 }
-                // call _f passing the function to resolve simulator by tag name as $, and $src the reference to tag source
-                this.value = props._f.call(this, (t) => {
-                    return BaseSimulator.$(this, t), BaseSimulator.$(this, this.alarm.source);
-                });
+                // call _f passing the function to resolve simulator by tag name as $, and $src the value of the source tag
+                this.value = props._f.call(
+                    this,
+                    (t) => BaseSimulator.$(this, t),
+                    BaseSimulator.$(this, this.alarm.source),
+                );
             } catch (e) {
                 l.error("Error evaluating alarm function");
                 l.error(e);
