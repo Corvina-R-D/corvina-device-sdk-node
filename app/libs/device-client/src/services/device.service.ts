@@ -508,16 +508,16 @@ fLibdXgfUjlbFwApfXoXZsYZMwyFq/HjIKS1pyA=
                                 value.simulation,
                             );
                         });
-                        if (this._deviceConfig.simulateAlarms) {
-                            this._deviceConfig.availableAlarms.forEach((value) => {
-                                new AlarmSimulator(value, async (data: AlarmData) => {
-                                    if (this.isReady()) {
-                                        return this.postAlarm(data);
-                                    }
-                                    return false;
-                                });
+                    }
+                    if (this._deviceConfig.simulateAlarms) {
+                        this._deviceConfig.availableAlarms.forEach((value) => {
+                            new AlarmSimulator(value, async (data: AlarmData) => {
+                                if (this.isReady()) {
+                                    return this.postAlarm(data);
+                                }
+                                return false;
                             });
-                        }
+                        });
                     }
 
                     connected = true;
@@ -841,6 +841,9 @@ fLibdXgfUjlbFwApfXoXZsYZMwyFq/HjIKS1pyA=
                     { type: SimulationType.CONST, value: value },
                 );
                 l.info({ sim }, "Inited new const simulator");
+            } else {
+                // no tag simulation: keep track of the value so that alarm simulations can read it through $()
+                BaseSimulator.externalValues.set(tagName, value);
             }
         }
     }
@@ -921,7 +924,7 @@ fLibdXgfUjlbFwApfXoXZsYZMwyFq/HjIKS1pyA=
                     this.recurseNotifyObject(dp.tagName + ".", dp.value, dp.timestamp, calledFromSimulation, options);
                 } else {
                     if (this.dataInterface.config) {
-                        if (!calledFromSimulation && this._deviceConfig.simulateTags) {
+                        if (!calledFromSimulation) {
                             this.applyBackToSimulation(dp.tagName as string, dp.value);
                         }
 
