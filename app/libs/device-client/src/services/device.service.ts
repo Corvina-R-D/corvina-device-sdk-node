@@ -257,6 +257,8 @@ export class DeviceService extends EventEmitter {
                 {
                     organization: "System",
                     commonName: `${this.licenseData.logicalId}`,
+                    // pem's default is RSA 2048
+                    keyBitsize: 3072,
                 },
                 (err, obj) => {
                     if (err == null) {
